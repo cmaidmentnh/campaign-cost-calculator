@@ -21,7 +21,7 @@ import psycopg2
 from datetime import datetime
 
 # Configuration
-GEOCODIO_API_KEY = "2092c932b223d303b27cc096670b0355b5067c3"
+GEOCODIO_API_KEY = os.environ.get("GEOCODIO_API_KEY", "")
 GEOCODIO_URL = "https://api.geocod.io/v1.7/geocode"
 BATCH_SIZE = 10000  # Geocodio allows up to 10,000 per batch request
 COMMIT_SIZE = 10000  # Commit to DB after this many
@@ -221,7 +221,7 @@ def main():
         print(f"Need geocoding:      {stats['need_geocoding']:,}")
         return
 
-    print(f"Geocodio API Key: {GEOCODIO_API_KEY[:20]}...")
+    print(f"Geocodio API Key: {'set' if GEOCODIO_API_KEY else 'MISSING (set GEOCODIO_API_KEY)'}")
     process_all(test_limit=args.test)
 
 
