@@ -24,6 +24,14 @@ from dotenv import load_dotenv
 load_dotenv(Path(__file__).parent / '.env')
 
 app = Flask(__name__)
+app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 86400
+_CSS_VERSION = str(int(os.path.getmtime(os.path.join(app.root_path, "static", "tailwind.css"))))
+
+
+@app.context_processor
+def _css_version():
+    return {"css_version": _CSS_VERSION}
+
 
 # Session cookie hardening.
 #   SECURE   - never send the session cookie over an unencrypted connection.
