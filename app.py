@@ -6,6 +6,8 @@ Calculate voter outreach costs by district for NH political campaigns.
 """
 
 import os
+import threading
+import time
 import json
 import sqlite3
 import requests
@@ -258,13 +260,25 @@ def calculator():
                           elections=[])
 
 
+# The list takes about five seconds to fetch and rarely changes: keep it for an hour,
+# and keep using the last good copy if the voter API is down.
+_DISTRICTS = {'data': None, 'at': 0}
+_DISTRICTS_LOCK = threading.Lock()
+
+
 @app.route('/api/districts')
 @csrf.exempt
 def api_districts():
     """Get districts list (proxied from voter API)."""
-    result = call_voter_api('/api/districts')
-    if result:
-        return jsonify(result)
+    now = time.time()
+    if _DISTRICTS['data'] is None or now - _DISTRICTS['at'] > 3600:
+        with _DISTRICTS_LOCK:
+            if _DISTRICTS['data'] is None or now - _DISTRICTS['at'] > 3600:
+                fresh = call_voter_api('/api/districts')
+                if fresh:
+                    _DISTRICTS.update(data=fresh, at=now)
+    if _DISTRICTS['data']:
+        return jsonify(_DISTRICTS['data'])
     return jsonify({'house_districts': [], 'senate_districts': [], 'counties': [], 'geocoding_progress': {}})
 
 
