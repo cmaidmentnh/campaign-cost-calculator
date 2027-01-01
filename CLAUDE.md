@@ -92,7 +92,9 @@ VOTER_API_KEY=<api-key>
 
 ## Admin Password
 
-Default: `changeme` (change immediately after first login)
+Set `ADMIN_PASSWORD` in the environment or `.env` before starting the app to create the initial admin password.
+On startup, a configured `ADMIN_PASSWORD` also replaces the former default password. Other existing passwords remain unchanged.
+The former default password cannot be used to log in.
 
 ## Tech Stack
 

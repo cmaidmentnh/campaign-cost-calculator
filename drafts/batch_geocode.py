@@ -28,8 +28,13 @@ import psycopg2
 from datetime import datetime
 from pathlib import Path
 
+from dotenv import load_dotenv
+
 # Configuration
-MAPBOX_TOKEN = os.environ.get("MAPBOX_TOKEN", "pk.eyJ1IjoiY2hyaXNtYWlkbWVudG5oIiwiYSI6ImNtNnM3NjN2YjA1ZmgybHB3bTA0eDdib3gifQ.Rxi5tnv_9Wh9uv5kgiuNlg")
+# Environment variables take precedence over local configuration files.
+load_dotenv(Path(__file__).parent / ".env")
+load_dotenv(Path(__file__).parent.parent / ".env")
+MAPBOX_TOKEN = os.environ.get("MAPBOX_TOKEN", "")
 LEGISLATORS_API = os.environ.get("LEGISLATORS_API", "http://138.197.20.97:5001")
 PROGRESS_FILE = Path(__file__).parent / "geocode_progress.json"
 GEOCODE_CACHE_FILE = Path(__file__).parent / "geocode_cache.json"

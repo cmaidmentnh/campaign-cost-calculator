@@ -180,9 +180,22 @@ def init_db():
         c.execute('''INSERT OR IGNORE INTO volume_tiers (tactic, min_qty, max_qty, discount_percent)
                      VALUES (?, ?, ?, ?)''', (tactic, min_q, max_q, disc))
 
-    # Default settings
-    c.execute("INSERT OR IGNORE INTO settings (key, value) VALUES ('admin_password', ?)",
-              (generate_password_hash('changeme'),))
+    # Default settings. Admin access must be configured explicitly.
+    admin_password = os.environ.get('ADMIN_PASSWORD', '')
+    admin_password_valid = bool(admin_password) and admin_password != 'changeme'
+    stored_admin = c.execute("SELECT value FROM settings WHERE key = 'admin_password'").fetchone()
+    if not stored_admin:
+        if admin_password_valid:
+            c.execute("INSERT INTO settings (key, value) VALUES ('admin_password', ?)",
+                      (generate_password_hash(admin_password),))
+        else:
+            app.logger.warning('Admin login is disabled. Set ADMIN_PASSWORD to a secure password and restart.')
+    elif check_password_hash(stored_admin['value'], 'changeme'):
+        if admin_password_valid:
+            c.execute("UPDATE settings SET value = ? WHERE key = 'admin_password'",
+                      (generate_password_hash(admin_password),))
+        else:
+            app.logger.warning('Default admin password is disabled. Set ADMIN_PASSWORD and restart.')
     c.execute("INSERT OR IGNORE INTO settings (key, value) VALUES ('discount_percent', '0')")
     c.execute("INSERT OR IGNORE INTO settings (key, value) VALUES ('company_name', '1772 Strategies')")
     c.execute("INSERT OR IGNORE INTO settings (key, value) VALUES ('notes', 'Terms: 50% deposit required to begin. Balance due upon completion.')")
@@ -559,7 +572,7 @@ def admin_login():
         stored = conn.execute("SELECT value FROM settings WHERE key = 'admin_password'").fetchone()
         conn.close()
 
-        if stored and check_password_hash(stored['value'], password):
+        if stored and password != 'changeme' and check_password_hash(stored['value'], password):
             session['admin_logged_in'] = True
             return redirect(url_for('admin'))
         return render_template('admin_login.html', error='Invalid password')
@@ -670,6 +683,9 @@ def change_password():
     if len(new_password) < 6:
         return jsonify({'error': 'Password must be at least 6 characters'}), 400
 
+    if new_password == 'changeme':
+        return jsonify({'error': 'Choose a password other than the former default'}), 400
+
     conn = get_db()
     conn.execute("UPDATE settings SET value = ? WHERE key = 'admin_password'",
                  (generate_password_hash(new_password),))
@@ -692,6 +708,6 @@ if __name__ == '__main__':
     print("=" * 60)
     print(f"Calculator:  http://localhost:5009")
     print(f"Admin:       http://localhost:5009/admin")
-    print(f"Default password: changeme")
+    print("Admin login uses the configured admin password.")
     print("=" * 60 + "\n")
     app.run(host='0.0.0.0', port=5009, debug=True)
