@@ -526,6 +526,7 @@ def api_save_quote():
 # ============================================================================
 
 @app.route('/map')
+@login_required
 def voter_map():
     """Voter map page showing geocoded addresses."""
     return render_template('map.html')
@@ -533,6 +534,7 @@ def voter_map():
 
 @app.route('/api/map-points')
 @csrf.exempt
+@login_required
 def api_map_points():
     """Get geocoded voter coordinates."""
     try:
@@ -542,7 +544,7 @@ def api_map_points():
         return Response(resp.content, mimetype='application/json')
     except Exception as e:
         print(f"Map API error: {e}")
-        return jsonify({'error': str(e), 'points': []})
+        return jsonify({'error': 'The map data could not be loaded.', 'points': []})
 
 
 # ============================================================================
